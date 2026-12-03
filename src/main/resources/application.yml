@@ -1,0 +1,11 @@
+spring:
+  profiles: { default: dev }
+  application: { name: fhir-patient-portal }
+  datasource: { url: jdbc:h2:mem:portal;DB_CLOSE_DELAY=-1, username: sa, password: "" }
+  jpa: { hibernate: { ddl-auto: update }, show-sql: false }
+  h2: { console: { enabled: true } }
+app:
+  jwt:
+    secret: "dev-only-secret-key-change-me-please-32chars-minimum!!"
+    expiry-ms: 86400000
+server: { port: 8080 }
