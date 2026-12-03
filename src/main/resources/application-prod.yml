@@ -1,0 +1,4 @@
+spring:
+  datasource: { url: ${DB_URL:jdbc:postgresql://localhost:5432/fhirportal}, username: ${DB_USER:fhir}, password: ${DB_PASSWORD:fhir} }
+  jpa: { hibernate: { ddl-auto: update } }
+  h2: { console: { enabled: false } }
