@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_DB: fhirportal, POSTGRES_USER: fhir, POSTGRES_PASSWORD: fhir }
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/fhirportal
+      DB_USER: fhir
+      DB_PASSWORD: fhir
+    ports: ["8080:8080"]
+    depends_on: [db]
+volumes: { pgdata: {} }
