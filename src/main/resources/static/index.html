@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>FHIR Patient Portal</title>
+<style>body{font-family:system-ui,Arial,sans-serif;margin:2rem;max-width:1000px}h1{color:#0b5394}button{background:#0b5394;color:#fff;border:0;padding:.5rem 1rem;border-radius:6px;cursor:pointer}input,select{padding:.45rem;margin:.2rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:.4rem;text-align:left}.card{border:1px solid #ddd;border-radius:8px;padding:1rem;margin:1rem 0}#msg{color:#b00;white-space:pre-wrap}</style></head>
+<body><h1>🏥 FHIR Patient Portal</h1>
+<div class="card" id="loginBox"><h3>Log in</h3>
+<input id="email" placeholder="Email" value="provider@demo.local"><input id="pw" type="password" placeholder="Password" value="provider123">
+<button onclick="login()">Log in</button> <span>Demo: admin@demo.local / admin123 · jane@demo.local / patient123</span></div>
+<div id="msg"></div>
+<div class="card"><h3>Patients</h3><button onclick="loadPatients()">Load patients</button><table id="patients"></table></div>
+<div class="card" id="detail" style="display:none"><h3 id="dname"></h3>
+<p id="dvisits"></p><h4>Appointments</h4><table id="appts"></table>
+<h4>Vitals</h4><table id="vitals"></table>
+<h4>Book appointment</h4>
+<label>Practitioner ID <input id="pracId" type="number" value="1"></label>
+<label>Start <input id="start" type="datetime-local"></label>
+<label>Minutes <input id="dur" type="number" value="30"></label>
+<label>Reason <input id="reason" value="Follow-up"></label>
+<button onclick="book()">Book</button></div>
+<script>
+let token='', sel=null;
+const H=()=>({'Authorization':'Bearer '+token,'Content-Type':'application/json'});
+async function api(u,o={}){const r=await fetch(u,{...o,headers:{...H(),...(o.headers||{})}});const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}if(!r.ok)throw new Error((j&&j.message)||t);return j}
+function show(e){document.getElementById('msg').textContent=e||''}
+async function login(){try{const r=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:email.value,password:pw.value})});token=r.token;show('Logged in as '+r.fullName+' ('+r.role+')');loadPatients()}catch(e){show(e.message)}}
+async function loadPatients(){try{const ps=await api('/api/patients');patients.innerHTML='<tr><th>ID</th><th>Name</th><th>DOB</th><th>Remaining visits</th><th></th></tr>'+ps.map(p=>`<tr><td>${p.id}</td><td>${p.firstName} ${p.lastName}</td><td>${p.dateOfBirth}</td><td>${p.remainingAuthorizedVisits??'—'}</td><td><button onclick="view(${p.id})">View</button></td></tr>`).join('')}catch(e){show(e.message)}}
+async function view(id){sel=id;try{const p=await api('/api/patients/'+id);detail.style.display='block';dname.textContent=p.firstName+' '+p.lastName;dvisits.textContent='Remaining authorized visits: '+(p.remainingAuthorizedVisits??'no coverage')+(p.authorizationExpired?' (EXPIRED)':'');
+ const a=await api('/api/appointments/patient/'+id);appts.innerHTML='<tr><th>Start</th><th>End</th><th>Status</th><th>Reason</th></tr>'+a.map(x=>`<tr><td>${x.start}</td><td>${x.end}</td><td>${x.status}</td><td>${x.reason||''}</td></tr>`).join('');
+ const v=await api('/api/observations/patient/'+id);vitals.innerHTML='<tr><th>Type</th><th>Value</th><th>Unit</th><th>Taken</th></tr>'+v.map(x=>`<tr><td>${x.type}</td><td>${x.value}${x.secondaryValue?'/'+x.secondaryValue:''}</td><td>${x.unit}</td><td>${x.takenAt}</td></tr>`).join('')}catch(e){show(e.message)}}
+async function book(){try{await api('/api/appointments',{method:'POST',body:JSON.stringify({patientId:sel,practitionerId:+pracId.value,start:start.value,durationMinutes:+dur.value,reason:reason.value})});show('Booked ✓');view(sel);loadPatients()}catch(e){show(e.message)}}
+</script></body></html>
